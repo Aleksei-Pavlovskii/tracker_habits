@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'django_filters',
     'corsheaders',
     'drf_spectacular',
+    'drf_spectacular_sidecar',
 
     'users',
     'habits',
@@ -132,4 +133,5 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Трекер привычек',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    'REDOC_DIST': 'SIDECAR',
 }

@@ -1,4 +1,5 @@
-from rest_framework import permissions, viewsets
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
 
 from .models import Habit
@@ -7,6 +8,14 @@ from .permissions import IsOwner
 from .serializers import HabitSerializer
 
 
+@extend_schema_view(
+    list=extend_schema(summary="Список своих привычек", description="Возвращает привычки текущего пользователя с пагинацией (5 на страницу)."),
+    create=extend_schema(summary="Создать привычку", description="Создает новую привычку для текущего пользователя."),
+    retrieve=extend_schema(summary="Получить привычку", description="Доступно только владельцу."),
+    update=extend_schema(summary="Обновить привычку", description="Доступно только владельцу."),
+    partial_update=extend_schema(summary="Частично обновить привычку", description="Доступно только владельцу."),
+    destroy=extend_schema(summary="Удалить привычку", description="Доступно только владельцу."),
+)
 class HabitViewSet(viewsets.ModelViewSet):
     serializer_class = HabitSerializer
     permission_classes = [permissions.IsAuthenticated, IsOwner]
@@ -18,6 +27,11 @@ class HabitViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
+    @extend_schema(
+        summary="Список публичных привычек",
+        description="Возвращает публичные привычки других пользователей (только для чтения).",
+        responses={200: HabitSerializer(many=True)}
+    )
     @action(
         detail=False,
         methods=['get'],

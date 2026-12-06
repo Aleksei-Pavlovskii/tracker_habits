@@ -9,9 +9,10 @@
 - Django REST Framework 3.15+
 - djangorestframework-simplejwt (JWT)
 - django-filter (фильтрация)
-- drf-spectacular (Swagger / ReDoc)
+- drf-spectacular + drf-spectacular-sidecar (Swagger / ReDoc)
 - celery + redis (фоновые задачи)
-- python-telegram-bot / pyTelegramBotAPI (бот)
+- kombu==5.6.2 (фикс бага Redis)
+- pyTelegramBotAPI (telebot)
 - PostgreSQL 14+
 - psycopg2-binary
 - python-dotenv (переменные окружения)
@@ -142,7 +143,7 @@ python manage.py createsuperuser
 
 Будут запрошены: `Email`, `First name`, `Last name`, `Password`.
 
-### 8. Запуск (4 терминала)
+### 8. Запуск (4–5 терминалов)
 
 **Терминал 1 — Redis:**
 ```bash
@@ -154,7 +155,8 @@ redis-server
 celery -A config worker -l INFO --pool=solo
 ```
 
-> На Windows — **обязательно** `--pool=solo` (Eventlet глючит).
+> На Windows — **обязательно** `--pool=solo` (Eventlet/Gevent глючат).
+> Если ошибка `Write commands not allowed after non deterministic commands` — установите `kombu==5.6.2` (см. «Частые проблемы»).
 
 **Терминал 3 — Celery beat (планировщик):**
 ```bash
@@ -293,6 +295,8 @@ Content-Type: application/json
 | `is_public` | `BooleanField` | публичная? |
 | `created_at` | `DateTimeField` | `auto_now_add` |
 
+**Формат привычки:** `я буду [ДЕЙСТВИЕ] в [ВРЕМЯ] в [МЕСТО]`. В модели есть свойство `full_sentence` для красивого вывода.
+
 ## Валидаторы (6 штук)
 
 1. Нельзя одновременно `reward` и `linked_habit`.
@@ -330,6 +334,46 @@ Celery beat **каждую минуту** запускает `send_habit_reminde
 3. **Сервер вне РФ** — деплой бота на Railway/Render.
 
 **Для проверки без прокси** — тесты с `mock` (см. ниже) и временная замена `send_telegram_message` на `print`.
+
+### ⚠️ Если `python telegram_bot/bot.py` падает с `ModuleNotFoundError: No module named 'config'`
+
+В **начало** `bot.py` добавьте:
+
+```python
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+```
+
+**До** `os.environ.setdefault(...)` и `django.setup()`.
+
+## Документация API (Swagger / ReDoc)
+
+Подключены `drf-spectacular` и `drf-spectacular-sidecar` (локальные файлы, без CDN).
+
+- **Swagger UI:** http://127.0.0.1:8000/api/docs/
+- **ReDoc:** http://127.0.0.1:8000/api/redoc/
+
+**Почему sidecar:** `redoc@latest` (3.x) несовместим с `drf-spectacular` → `Uncaught SyntaxError: Cannot use 'import.meta' outside a module`. Sidecar раздаёт **стабильную** версию с вашего сервера, без CDN и CSP-проблем.
+
+В `settings.py`:
+```python
+INSTALLED_APPS = [
+    # ...
+    'drf_spectacular',
+    'drf_spectacular_sidecar',
+]
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'TrackerHabits API',
+    'DESCRIPTION': 'Трекер привычек',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'REDOC_DIST': 'SIDECAR',
+}
+```
 
 ## Тесты
 
@@ -380,13 +424,14 @@ pip install kombu==5.6.2
 ### `ModuleNotFoundError: No module named 'config'` при `python telegram_bot/bot.py`
 
 Добавьте в **начало** `bot.py`:
-
 ```python
 import sys
 from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 ```
+
+**До** `django.setup()`.
 
 ### `ConnectTimeout: api.telegram.org`
 
@@ -399,6 +444,18 @@ sys.path.insert(0, str(BASE_DIR))
 2. `user.telegram_id != None`.
 3. `is_pleasant = False`.
 4. `send_telegram_message` возвращает `True` (временно замените на `print`).
+
+**Для проверки логики без Telegram** — замените в `telegram_bot/services.py`:
+```python
+def send_telegram_message(chat_id, text):
+    print(f'[TELEGRAM → {chat_id}]: {text}')
+    return True
+```
+И **перезапустите shell** (`exit()` → `python manage.py shell`), иначе старая версия закэширована.
+
+### `Uncaught SyntaxError: Cannot use 'import.meta' outside a module` на `/api/redoc/`
+
+`drf-spectacular` использует `redoc@latest` (3.x), несовместимый. Установите `drf-spectacular-sidecar` и `'REDOC_DIST': 'SIDECAR'` (см. «Документация API»). Альтернатива — `'REDOC_DIST': 'https://cdn.jsdelivr.net/npm/redoc@2.5.1/bundles/redoc.standalone.js'`.
 
 ### `ImproperlyConfigured: STATIC_URL`
 
