@@ -9,11 +9,9 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv('SECRET_KEY')
-
-DEBUG = True if os.getenv('DEBUG') == 'True' else False
-
-ALLOWED_HOSTS = []
+SECRET_KEY = os.getenv('SECRET_KEY', 'dev-insecure-key')
+DEBUG = os.getenv('DEBUG') == 'True'
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost'] if DEBUG else ['your-domain.com']
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -28,7 +26,6 @@ INSTALLED_APPS = [
     'django_filters',
     'corsheaders',
     'drf_spectacular',
-    'django_celery_beat',
 
     'users',
     'habits',
@@ -76,23 +73,17 @@ DATABASES = {
     }
 }
 
-
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ru-ru'
+TIME_ZONE = 'Europe/Moscow'
+USE_I18N = True
+USE_TZ = True
 
 AUTH_USER_MODEL = 'users.User'
 
@@ -111,31 +102,30 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
 }
 
-
 CORS_ALLOWED_ORIGINS = [
-    "https://read-only.example.com",
-    "https://read-and-write.example.com",
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
 ]
-
 CORS_ALLOW_CREDENTIALS = True
 
 # Celery
 CELERY_BROKER_URL = 'redis://localhost:6379/0'
 CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
-TIME_ZONE = 'UTC'
 CELERY_TIMEZONE = TIME_ZONE
-USE_TZ = True
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 30 * 60
 
 CELERY_BEAT_SCHEDULE = {
-    'deactivate-inactive-users': {
-        'task': 'users.tasks.deactivate_inactive_users',
-        'schedule': crontab(hour=3, minute=0),
-    }
+    'send-habit-reminders': {
+        'task': 'telegram_bot.tasks.send_habit_reminders',
+        'schedule': crontab(minute='*'),
+    },
 }
 
+STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
-
+TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '')
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'TrackerHabits API',
