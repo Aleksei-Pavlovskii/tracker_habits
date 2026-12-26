@@ -9,7 +9,8 @@ from .serializers import HabitSerializer
 
 
 @extend_schema_view(
-    list=extend_schema(summary="Список своих привычек", description="Возвращает привычки текущего пользователя с пагинацией (5 на страницу)."),
+    list=extend_schema(summary="Список своих привычек",
+                       description="Возвращает привычки текущего пользователя с пагинацией (5 на страницу)."),
     create=extend_schema(summary="Создать привычку", description="Создает новую привычку для текущего пользователя."),
     retrieve=extend_schema(summary="Получить привычку", description="Доступно только владельцу."),
     update=extend_schema(summary="Обновить привычку", description="Доступно только владельцу."),

@@ -66,7 +66,6 @@ class HabitCRUDTestCase(APITestCase):
         response = self.client.post(reverse('habit-list'), data)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-
     def test_retrieve_own(self):
         self.client.force_authenticate(user=self.owner)
         response = self.client.get(reverse('habit-detail', args=[self.habit.pk]))
@@ -76,7 +75,6 @@ class HabitCRUDTestCase(APITestCase):
         self.client.force_authenticate(user=self.other)
         response = self.client.get(reverse('habit-detail', args=[self.habit.pk]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
-
 
     def test_update_own(self):
         self.client.force_authenticate(user=self.owner)
@@ -96,7 +94,6 @@ class HabitCRUDTestCase(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-
     def test_delete_own(self):
         self.client.force_authenticate(user=self.owner)
         response = self.client.delete(reverse('habit-detail', args=[self.habit.pk]))
@@ -107,7 +104,6 @@ class HabitCRUDTestCase(APITestCase):
         self.client.force_authenticate(user=self.other)
         response = self.client.delete(reverse('habit-detail', args=[self.habit.pk]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
-
 
     def test_public_list_only_public(self):
         Habit.objects.create(
@@ -124,7 +120,6 @@ class HabitCRUDTestCase(APITestCase):
         self.assertEqual(response.data['count'], 1)
         self.assertEqual(response.data['results'][0]['action'], 'Бег')
 
-
     def test_pagination_page_size_5(self):
         for i in range(7):
             Habit.objects.create(
@@ -133,6 +128,6 @@ class HabitCRUDTestCase(APITestCase):
             )
         self.client.force_authenticate(user=self.owner)
         response = self.client.get(reverse('habit-list'))
-        self.assertEqual(response.data['count'], 8)   # 7 + исходная
+        self.assertEqual(response.data['count'], 8)  # 7 + исходная
         self.assertEqual(len(response.data['results']), 5)
         self.assertIsNotNone(response.data['next'])

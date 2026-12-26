@@ -46,6 +46,7 @@ class UserTestCase(APITestCase):
             reverse('users:user-detail', args=[self.user.pk]),
             {'telegram_id': 999},
         )
+        self.assertEqual(response.status_code, 200)
         self.user.refresh_from_db()
         self.assertIsNone(self.user.telegram_id)
 
