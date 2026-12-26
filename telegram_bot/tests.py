@@ -34,7 +34,7 @@ class SendHabitRemindersTestCase(TestCase):
         result = send_habit_reminders()
         mock_send.assert_called_once_with(
             self.user.telegram_id,
-            f'⏰ Пора: {habit.action} в {habit.place}',
+            f'⏰ Пора: {habit.full_sentence}',
         )
         self.assertIn('Отправлено напоминаний: 1', result)
 

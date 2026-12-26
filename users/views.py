@@ -1,5 +1,5 @@
 from drf_spectacular.utils import extend_schema, OpenApiResponse
-from rest_framework import generics, permissions
+from rest_framework import generics
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 
 from users.models import User
@@ -33,7 +33,8 @@ class UserDetailAPIView(generics.RetrieveUpdateAPIView):
 
     @extend_schema(
         summary="Получить профиль",
-        description="Возвращает профиль пользователя. Обычный пользователь может запросить только свой профиль (иначе 404)."
+        description="Возвращает профиль пользователя. "
+                    "Обычный пользователь может запросить только свой профиль (иначе 404)."
     )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
